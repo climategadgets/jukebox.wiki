@@ -36,3 +36,30 @@ The mailbox is the semaphore, the postman is the one who calls `trigger()` on th
 
 
 > NOTE: If the subscriber came after the postman, he doesn't discard the contents of the mailbox, but instead just takes the envelope and goes on his business.
+
+## Asynchronous Completion Token Semantics
+
+Asynchronous Completion Token ([ACT](https://github.com/climategadgets/jukebox/blob/master/jukebox-sem/src/main/java/net/sf/jukebox/sem/ACT.java) hereinafter) is nothing other than one-time use, disposable event semaphore. It is intended to allow waiting on the asynchronous process completion, as well as to pass the result of it back to the waiting entity.
+
+ACT can be triggered only once.
+
+Simplistic explanation: suppose you go to the restaurant.
+
+* You make an order, and the waiter gives you a box.
+* You go minding your own business.
+* At the time the order is ready, your box beeps, you open the small door on its side, and your order drops out of the box into your lap.
+* However, if the order could not be completed for some reason, the hand grenade with the pin out drops out of the box instead of your order.
+
+The box is the ACT. The beeper is the representation of the ACT as a semaphore you can `waitFor()`. The box content is the result that the ACT supplier wanted to deliver to you when signalling the completion. The hand grenade is the exception that might have caused the process failure.
+
+The ACT is related to the concept of the [Messenger](https://github.com/climategadgets/jukebox/blob/master/jukebox-service/src/main/java/net/sf/jukebox/service/Messenger.java) from the [Services](https://github.com/climategadgets/jukebox/tree/master/jukebox-service) component.
+
+## Semaphore Group Semantics
+
+The semaphore group provides the multiple-wait semantics. There are two kinds of multiple wait it supports:
+
+* Wait for one. The `waitForOne()` method returns as soon as one of the semaphores belonging to the group triggers (variant: triggers with desired value). Use Case: multiple threads looking for data, the data from the thread that finished first is taken.
+
+* Wait for all. The `waitForAll()` method returns only after all the semaphores in the group have been triggered (variant: triggered with desired value; variant: returns as soon as there was at least one value which is not desired). Use Case: the condition is satisfied only after all the sub-conditions are satisfied.
+
+> NOTE: ACT can be a member of the semaphore group as well. However, it can be triggered only once, that's why it has to be removed from the group. In practice, the semaphore groups are rarely reused, so using ACT is OK.
